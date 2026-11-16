@@ -233,6 +233,50 @@ through at **<https://m91-api.msg91.com/docs>**.
 
 ---
 
+## M91 in your app
+
+Your users already get M91 alerts on their phones. Show the same alerts, live,
+inside your own desktop, web or mobile app, and let them answer there.
+
+```ts
+// YOUR SERVER: the API key stays here. Phone from the session, never the request.
+import { M91Platform } from '@msg91comm/m91';
+const m91 = new M91Platform(process.env.M91_API_KEY!);
+app.get('/m91-token', requireLogin, async (req, res) => res.json(await m91.appToken(req.user.phone)));
+```
+
+```ts
+// YOUR APP: holds only the one-hour token, refreshed through getToken.
+import { M91Inbox, M91_SOUNDS } from '@msg91comm/m91';
+
+const inbox = new M91Inbox({ getToken: () => fetch('/m91-token').then((r) => r.json()) });
+const needsMe = (a) => a.status === 'OPEN' && !a.decision && a.myState !== 'RESPONDED';
+
+const stop = inbox.subscribe((event) => {
+  if (event.type === 'sync') return redraw(event.alerts); // after every (re)connect
+  if (event.type === 'alert.created' || event.type === 'alert.reminder') {
+    notify(event.alert);
+    new Audio(M91_SOUNDS[event.sound]).play();
+  }
+  if (!needsMe(event.alert)) stopRinging(event.alert._id);
+});
+
+await inbox.needsMe();   // open, nobody took it, this person has not answered: what should ring
+await inbox.taken();     // open, somebody took it (SHARED answer)
+await inbox.closed({ severity: ['CRITICAL'], from: '2026-11-01' }); // history, with filters
+// Filters on all three: page, limit (10–100), search, severity[], channelId[], from, to
+
+await inbox.seen(alertId);                           // opened on screen
+const attachmentKey = await inbox.upload(alertId, file, 'image/png'); // optional, one file per answer
+await inbox.respond(alertId, 0, { note: 'on it', attachmentKey });    // final; shows "from <API key label>"
+if (alert.canClose) await inbox.close(alertId);                        // ends it for everyone, like Close in the M91 app
+```
+
+Ring by severity exactly as the M91 app does, use only the two M91 sounds, and
+stop the moment an alert is answered anywhere. The guide has the rules and a
+complete Electron app:
+[m91-in-your-app.md](https://m91-api.msg91.com/api/public/m91-in-your-app.md).
+
 ## LangChain
 
 An agent that must not act alone needs a human, and the hard part is not pausing

@@ -40,6 +40,7 @@ import {
   validatePhone,
 } from './models.js';
 import { type SendOptions, checkDelivery } from './client.js';
+import type { AppToken } from './inbox.js';
 
 export const DEFAULT_BASE_URL = 'https://m91-api.msg91.com';
 export const API_KEY_PREFIX = 'm91sk_';
@@ -147,6 +148,29 @@ export class M91Platform {
       method: 'DELETE',
       url: this.url(`/recipients/${encodeURIComponent(validatePhone(phone))}`),
     });
+  }
+
+  /**
+   * A one-hour token that lets YOUR APP show and answer one person's alerts
+   * (M91 in your app). Call it on your server, never in the app: the API key
+   * stays here and the app gets only this.
+   *
+   * Expose it as an endpoint of your own that answers for the SIGNED-IN user
+   * only — take the phone from your session, never from the request — and
+   * hand the result to `new M91Inbox({ getToken })` in the app, unchanged.
+   *
+   * The token sees alerts on channels this key's owner OWNS (direct alerts
+   * included) where the person is a member. Throws M91ForbiddenError when the
+   * person has accepted none: invite them first and wait for them to accept in
+   * the M91 app.
+   */
+  async appToken(phone: string): Promise<AppToken> {
+    const raw = (await this.http.request({
+      method: 'POST',
+      url: this.url('/app-tokens'),
+      body: { phone: validatePhone(phone) },
+    })) as AppToken;
+    return { token: raw.token, expiresAt: raw.expiresAt, rtlayer: raw.rtlayer ?? null };
   }
 
   /**

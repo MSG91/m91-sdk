@@ -1,6 +1,6 @@
 {
   "name": "@msg91comm/m91",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Critical alerting and human-in-the-loop approval for AI agents and on-call systems",
   "type": "module",
   "license": "MIT",
@@ -22,7 +22,10 @@
     "claude-agent-sdk",
     "google-adk",
     "mastra",
-    "tool-approval"
+    "tool-approval",
+    "in-app-notifications",
+    "desktop-notifications",
+    "electron"
   ],
   "homepage": "https://m91-api.msg91.com/docs",
   "repository": {
@@ -39,6 +42,10 @@
     ".": {
       "types": "./dist/src/index.d.ts",
       "default": "./dist/src/index.js"
+    },
+    "./sounds": {
+      "types": "./dist/src/sounds.d.ts",
+      "default": "./dist/src/sounds.js"
     },
     "./integrations/langchain": {
       "types": "./dist/src/integrations/langchain.d.ts",
@@ -72,6 +79,7 @@
   "files": [
     "dist/src",
     "src",
+    "sounds",
     "examples",
     "README.md",
     "CHANGELOG.md",

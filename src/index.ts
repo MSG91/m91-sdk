@@ -38,6 +38,21 @@ export type { PlatformOptions } from './platform.js';
 export { M91URLBuilder, normalizeSendLink } from './url-builder.js';
 export type { BuildManySpec, BuildUrlOptions } from './url-builder.js';
 
+export { M91Inbox, M91_SOUNDS } from './inbox.js';
+export type {
+  AppToken,
+  InboxAlert,
+  InboxAlertDetail,
+  InboxEvent,
+  InboxListOptions,
+  InboxAttachment,
+  InboxOptions,
+  InboxResponseOption,
+  InboxSeverity,
+  InboxSound,
+  SubscribeOptions,
+} from './inbox.js';
+
 export { redact } from './http.js';
 
 export {
@@ -88,4 +103,4 @@ export type {
  * written twice — and it drifted, reporting 1.0.0 while the package shipped as
  * 1.1.0. A test is what makes two copies safe.
  */
-export const VERSION = '1.2.0';
+export const VERSION = '1.3.0';

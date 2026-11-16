@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.0
+
+### Added
+- **M91 in your app.** Show the same alerts your users get on their phones inside your own desktop, web or mobile app, live, and let them answer there. Guide: https://m91-api.msg91.com/api/public/m91-in-your-app.md
+  - `M91Platform.appToken(phone)`: on your server, trade the API key for a one-hour token for the signed-in person.
+  - `M91Inbox` (browser-safe; Electron, React Native, Node 22+): `subscribe()` (live `alert.created` / `alert.reminder` / `alert.answered` / `alert.closed` plus `sync`, reconnecting and refreshing tokens by itself, polling when live events are off), `get()`, `seen()`, `respond()`.
+  - Three lists, one per question, with the same filters (`page`, `limit`, `search`, `severity[]`, `channelId[]`, `from`, `to`): `needsMe()` (open, nobody took it, this person has not answered: what should ring), `taken()` (open, somebody took it with a SHARED answer) and `closed()` (resolved). They replace the earlier pre-release `list({ scope })`. `sync` carries `needsMe({ limit: 100 })`.
+  - Files on answers: `upload(alertId, file, contentType)` puts one file straight into storage and returns its `attachmentKey`; `respond(id, optionIndex, { note, attachmentKey | attachmentUrl })` sends it, or an `https` link M91 copies. Images up to 2 MB, PDF 5 MB, audio and video 25 MB. Refusals carry `code` `ATTACHMENT_REFUSED`; a missing required file is `ATTACHMENT_REQUIRED`.
+  - `close(alertId)`: the M91 app's Close, under the same rule. Every inbox alert carries `canClose`; show Close only when it is true. Otherwise refused with `CLOSE_NOT_ALLOWED` (a SHARED answer is still up for grabs).
+  - `InboxAttachment` (`{ id, url, name, type, size }`) on `alert.attachments` and `responses[].attachments`.
+  - `M91_SOUNDS` (hosted URLs) and `@msg91comm/m91/sounds` (the bundled `m91_alert` and `m91_alert_still_waiting` files, `.mp3` and `.caf`).
+
 ## 1.2.0
 
 ### Added
