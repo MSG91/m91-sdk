@@ -27,7 +27,7 @@
     "desktop-notifications",
     "electron"
   ],
-  "homepage": "https://m91-api.msg91.com/docs",
+  "homepage": "https://m91.msg91.com",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/MSG91/m91-sdk.git"

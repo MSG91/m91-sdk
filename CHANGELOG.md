@@ -12,6 +12,9 @@
   - `InboxAttachment` (`{ id, url, name, type, size }`) on `alert.attachments` and `responses[].attachments`.
   - `M91_SOUNDS` (hosted URLs) and `@msg91comm/m91/sounds` (the bundled `m91_alert` and `m91_alert_still_waiting` files, `.mp3` and `.caf`).
 
+### Changed
+- The package homepage is the M91 website, https://m91.msg91.com.
+
 ## 1.2.0
 
 ### Added
