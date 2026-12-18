@@ -111,6 +111,49 @@ Two more fields on `send`:
   it unset and the server's default (on) stands; set `false` when the answer
   must be one of your options.
 
+### Links on answers
+
+An option can open an https link (up to 2000 characters) on the phone when it is
+tapped. Add `confirm: true` when the person has to do the action in your own app,
+under your own login, so your app checks who they are and records which of your
+users did it: the tap only opens the link, and your server records the answer
+after the action. If your server can act by itself, a `callbackUrl` is enough
+and you do not need `confirm`. Your app still checks the person's permission,
+handles a refusal that arrives after its action, and removes `m91_token` from the
+address bar:
+
+```ts
+await client.send('Refund ₹48,000 on ORD-40122?', {
+  customId: 'refund-ORD-40122',
+  responseOptions: [
+    { label: 'Join call', url: 'https://meet.google.com/xyz' },          // tap answers, then opens
+    { label: 'Approve', url: 'https://panel.example.com/refunds/4821', confirm: true },
+    { label: 'Reject',  url: 'https://panel.example.com/refunds/4821', confirm: true },
+  ],
+});
+```
+
+- **No `confirm`:** the tap records the answer, then opens the link.
+- **`confirm: true`:** the tap only opens the link, with `m91_token` added to it,
+  and records nothing. Your app keeps the token (across a login redirect too)
+  and, once the action is done, your server records the answer:
+
+```ts
+import { confirmAnswer } from '@msg91comm/m91';
+
+// No API key, no send link: the token is the credential.
+const alert = await confirmAnswer(req.query.m91_token, 'Approve'); // the option actually taken
+alert.closed;     // whether this answer closed it
+alert.duplicate;  // true on a repeat — retrying after a timeout is safe
+```
+
+Refusals throw `M91ForbiddenError` with a `code`: `invalid_token`,
+`option_not_confirmable`, `unknown_response_option`, `already_responded`,
+`already_claimed`, `already_closed`. `confirm` needs `url` and cannot be combined
+with `required`; the SDK checks both before sending. Alert URLs
+(`M91URLBuilder`) cannot carry `url` or `confirm`: use `send`. If nobody
+confirms, the alert stays open and keeps escalating.
+
 ### `callbackUrl` instead of polling
 
 `waitForDecision` and `requestApproval` poll. For a service that is already
@@ -271,6 +314,11 @@ const attachmentKey = await inbox.upload(alertId, file, 'image/png'); // optiona
 await inbox.respond(alertId, 0, { note: 'on it', attachmentKey });    // final; shows "from <API key label>"
 if (alert.canClose) await inbox.close(alertId);                        // ends it for everyone, like Close in the M91 app
 ```
+
+An option with `confirm: true` cannot be answered from your app: `respond`
+throws `M91ForbiddenError` with code `NEEDS_CONFIRMATION`. Open
+`await inbox.confirmLink(alertId, index)` instead: the option's link with an
+`m91_token`, which the sender's server sends back once the action is done.
 
 Ring by severity exactly as the M91 app does, use only the two M91 sounds, and
 stop the moment an alert is answered anywhere. The guide has the rules and a
@@ -642,6 +690,9 @@ alert, and repeating it is how one condition wakes a team four times.
 | `createChannel(name, alertOwner?): Promise<ProvisionedChannel>` | **Not idempotent.** Store the result. |
 | `addMembers(channelId, phones): Promise<InviteResult>` | Up to 500 per call. |
 | `removeMember(channelId, phone): Promise<boolean>` | Take them off the roster. |
+
+`confirmAnswer(token, option, { baseUrl? }?)` is a plain function, not a method:
+record a `confirm` option's answer with the link's `m91_token`. No credential.
 
 ### `new M91URLBuilder(sendLink)`
 

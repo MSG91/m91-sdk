@@ -32,7 +32,7 @@
 export { M91Client } from './client.js';
 export type { ApprovalOptions, ClientOptions, SendOptions, WaitOptions } from './client.js';
 
-export { M91Platform, DEFAULT_BASE_URL } from './platform.js';
+export { M91Platform, DEFAULT_BASE_URL, confirmAnswer } from './platform.js';
 export type { PlatformOptions } from './platform.js';
 
 export { M91URLBuilder, normalizeSendLink } from './url-builder.js';

@@ -42,6 +42,57 @@ describe('response options', () => {
   });
 });
 
+describe('links on answers', () => {
+  const link = 'https://panel.example.com/refunds/4821';
+
+  it('sends url and confirm when set, and nothing when not', () => {
+    const payload = buildAlertPayload('Refund 4821?', {
+      responseOptions: [
+        { label: 'Approve', url: link, confirm: true },
+        { label: 'Join call', url: 'https://meet.google.com/xyz' },
+        'Seen',
+      ],
+    });
+    assert.deepEqual(payload.responseOptions, [
+      { label: 'Approve', effect: 'SHARED', url: link, confirm: true },
+      { label: 'Join call', effect: 'SHARED', url: 'https://meet.google.com/xyz' },
+      { label: 'Seen', effect: 'SHARED' },
+    ]);
+  });
+
+  it('drops confirm: false rather than sending it', () => {
+    assert.deepEqual(normalizeOptions([{ label: 'Open', url: link, confirm: false }])[0], {
+      label: 'Open', effect: 'SHARED', url: link,
+    });
+  });
+
+  it('rejects confirm without a url', () => {
+    assert.throws(() => normalizeOptions([{ label: 'Approve', confirm: true }]), /confirm needs a url/);
+  });
+
+  it('rejects confirm with required', () => {
+    assert.throws(
+      () => normalizeOptions([{ label: 'Approve', url: link, confirm: true, required: ['note'] }]),
+      /cannot require/,
+    );
+  });
+
+  it('rejects a url that is not https', () => {
+    assert.throws(() => normalizeOptions([{ label: 'Open', url: 'http://example.com' }]), /https/);
+  });
+
+  it('rejects a url over 2000 characters', () => {
+    assert.throws(() => normalizeOptions([{ label: 'Open', url: link + 'x'.repeat(2000) }]), /2000/);
+  });
+
+  it('reads url and confirm back from an alert', () => {
+    const detail = parseAlertDetail(
+      detailPayload({ responseOptions: [{ label: 'Approve', effect: 'SHARED', url: link, confirm: true }] }),
+    );
+    assert.deepEqual(detail.responseOptions[0], { label: 'Approve', effect: 'SHARED', url: link, confirm: true });
+  });
+});
+
 describe('decision', () => {
   it('matches the approval label case-insensitively', () => {
     assert.equal(isApproved(parseDecision({ label: 'approve' }), 'Approve'), true);

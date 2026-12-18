@@ -338,6 +338,37 @@ export class M91Platform {
 }
 
 /**
+ * Record the answer to a `confirm` option, from your server, once the action
+ * really happened in your app.
+ *
+ * `token` is the `m91_token` M91 added to the option's `url` when the person
+ * tapped it; `option` is the label of the option actually taken (it may differ
+ * from the one tapped). **No API key and no send link:** the token is the
+ * credential, so this is a plain function and works for alerts raised either
+ * way. Final; a repeat of the same token and option resolves again with
+ * `duplicate: true`, so retrying after a timeout is safe.
+ *
+ * Refusals are M91ForbiddenError with a `code`: invalid_token,
+ * option_not_confirmable, unknown_response_option, already_responded,
+ * already_claimed, already_closed.
+ */
+export async function confirmAnswer(
+  token: string,
+  option: string,
+  options: TransportOptions & { baseUrl?: string } = {},
+): Promise<AlertDetail & { closed: boolean; duplicate: boolean }> {
+  if (!token) throw new M91ValidationError('token is required: the m91_token from the link');
+  if (!collapse(option ?? '')) throw new M91ValidationError('option is required: the label actually taken');
+  const baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, '');
+  const raw = (await new Transport(options).request({
+    method: 'POST',
+    url: `${baseUrl}/api/v1/alerts/respond`,
+    body: { token, option: collapse(option) },
+  })) as Record<string, unknown>;
+  return { ...parseAlertDetail(raw), closed: raw?.closed === true, duplicate: raw?.duplicate === true };
+}
+
+/**
  * An API key is told apart from a mobile JWT by its prefix, server-side. So a
  * key without it never reaches the key verifier at all, and comes back as a
  * bare 401 that looks like revocation. Checked here to say what is actually
