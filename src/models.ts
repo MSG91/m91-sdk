@@ -31,6 +31,7 @@ export const DESCRIPTION_MAX = 2000;
 export const CUSTOM_ID_MAX = 200;
 export const LABEL_MAX = 24;
 export const ATTACHMENT_URL_MAX = 2000;
+const OPTION_URL_MAX = 2000;
 const CALLBACK_URL_MAX = 2000;
 const MAX_RESPONSE_OPTIONS = 20;
 export const MAX_LINK_RESPONSE_OPTIONS = 6;
@@ -61,6 +62,14 @@ export interface ResponseOption {
   required?: Collectable[];
   /** Offered and skippable, shown with "(optional)" on its own field. */
   optional?: Collectable[];
+  /** An https link the person's phone opens when they tap this option. */
+  url?: string;
+  /**
+   * true: the tap only opens `url` (with `m91_token` added) and records
+   * nothing; your server records the answer with `confirmAnswer()` once the
+   * action really happened. Needs `url`; cannot be combined with `required`.
+   */
+  confirm?: boolean;
 }
 
 /**
@@ -262,6 +271,8 @@ function parseOptions(value: unknown): ResponseOption[] {
     const optional = arr(raw.optional).map(String) as Collectable[];
     if (required.length) option.required = required;
     if (optional.length) option.optional = optional;
+    if (typeof raw.url === 'string') option.url = raw.url;
+    if (raw.confirm === true) option.confirm = true;
     return option;
   });
 }
@@ -585,6 +596,30 @@ export function normalizeOptions(options: Array<ResponseOption | string>): Respo
      */
     if (required.length) built.required = required;
     if (optional.length) built.optional = optional;
+
+    const { url, confirm } = raw as ResponseOption;
+    if (url !== undefined && url !== null) {
+      if (typeof url !== 'string' || !/^https:\/\//i.test(url)) {
+        throw new M91ValidationError(`url must be an https link, got ${JSON.stringify(url)}`);
+      }
+      if (url.length > OPTION_URL_MAX) {
+        throw new M91ValidationError(`url must be ${OPTION_URL_MAX} characters or fewer, got ${url.length}`);
+      }
+      built.url = url;
+    }
+    if (confirm !== undefined && confirm !== null) {
+      if (typeof confirm !== 'boolean') {
+        throw new M91ValidationError(`confirm must be true or false, got ${JSON.stringify(confirm)}`);
+      }
+      if (confirm) {
+        if (!built.url) throw new M91ValidationError(`'${label}': confirm needs a url to open`);
+        if (required.length) {
+          // The person never answers in M91, so there is nowhere to type the note.
+          throw new M91ValidationError(`'${label}': an option with confirm cannot require a note or attachment`);
+        }
+        built.confirm = true;
+      }
+    }
     return built;
   });
 }

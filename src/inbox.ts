@@ -44,6 +44,13 @@ export interface InboxResponseOption {
   /** `note` and/or `attachment`, demanded before this answer can be sent. */
   required: string[];
   optional: string[];
+  /** An https link to open when the option is tapped. */
+  url?: string;
+  /**
+   * true: `respond()` refuses this option with NEEDS_CONFIRMATION. Open the link
+   * from `confirmLink()` instead; the sender's server records the answer.
+   */
+  confirm?: true;
 }
 
 /**
@@ -284,6 +291,19 @@ export class M91Inbox {
   }
 
   /**
+   * The link to open for an option with `confirm: true`: its `url` with an
+   * `m91_token` naming this person and this alert. Records nothing; the sender's
+   * server records the answer with `POST /api/v1/alerts/respond` once the action
+   * is done in their app. Pauses this person's re-rings for three minutes.
+   * Refusals: NOT_A_CONFIRM_OPTION, ALREADY_CLOSED, ALREADY_CLAIMED,
+   * ALREADY_RESPONDED, USER_NOT_IN_RESOLVER_GROUP.
+   */
+  async confirmLink(alertId: string, optionIndex: number): Promise<string> {
+    const data = await this.call<{ url: string }>('POST', `/inbox/${encodeURIComponent(alertId)}/link`, { optionIndex });
+    return data.url;
+  }
+
+  /**
    * Answer, as this person. `optionIndex` is the position in
    * `alert.responseOptions`; -1 is the built-in Other (PERSONAL; the API
    * accepts it without a note, but ask the person to write one).
@@ -292,7 +312,12 @@ export class M91Inbox {
    * down. Refusals arrive as M91ForbiddenError with a readable message and a
    * `code`: ALREADY_RESPONDED, ALREADY_CLAIMED, ALREADY_CLOSED,
    * UNKNOWN_RESPONSE_OPTION, OTHER_NOT_OFFERED, NOTE_REQUIRED,
-   * ATTACHMENT_REQUIRED, ATTACHMENT_REFUSED.
+   * ATTACHMENT_REQUIRED, ATTACHMENT_REFUSED, NEEDS_CONFIRMATION.
+   *
+   * An option with `confirm: true` cannot be answered here: it is refused with
+   * NEEDS_CONFIRMATION. Open the link from `confirmLink()` instead; the answer
+   * is recorded when the sender's server confirms it. An option with `url` and no
+   * `confirm` is answered normally; open `url` after answering.
    *
    * Every answer may carry one file, and must where the option's `required`
    * includes `attachment`: `attachmentKey` from `upload()`, or `attachmentUrl`,

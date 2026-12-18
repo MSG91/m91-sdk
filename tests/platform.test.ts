@@ -10,7 +10,7 @@ import {
   M91NotFoundError,
   M91ValidationError,
 } from '../src/exceptions.js';
-import { M91Platform } from '../src/platform.js';
+import { M91Platform, confirmAnswer } from '../src/platform.js';
 import { API_KEY, PHONE, Recorder, alertPayload, detailPayload, err, ok } from './helpers.js';
 
 const BASE = 'https://m91-api.msg91.com/api/v1';
@@ -317,5 +317,43 @@ describe('phone validation', () => {
     const rec = new Recorder().push(ok({ phone: PHONE, state: 'pending' }, 201));
     await platform(rec).inviteRecipient(`  ${PHONE}  `);
     assert.equal(rec.bodyOf(0).phone, PHONE);
+  });
+});
+
+describe('confirmAnswer', () => {
+  it('posts the token and option with no Authorization header', async () => {
+    const rec = new Recorder().push(ok({ ...detailPayload(), closed: true }));
+    const result = await confirmAnswer('m91ct_abc', '  Approve ', rec.options);
+    assert.equal(rec.last.method, 'POST');
+    assert.equal(rec.last.url, `${BASE}/alerts/respond`);
+    assert.deepEqual(rec.last.body, { token: 'm91ct_abc', option: 'Approve' });
+    assert.ok(!Object.keys(rec.last.headers).some((h) => h.toLowerCase() === 'authorization'));
+    assert.equal(result.closed, true);
+    assert.equal(result.duplicate, false);
+    assert.equal(result.id, '68c0a1f2e4b09c3d5f8a0001');
+  });
+
+  it('reports a repeat as duplicate', async () => {
+    const rec = new Recorder().push(ok({ ...detailPayload(), closed: false, duplicate: true }));
+    assert.equal((await confirmAnswer('m91ct_abc', 'Approve', rec.options)).duplicate, true);
+  });
+
+  it('uses the base url given', async () => {
+    const rec = new Recorder().push(ok(detailPayload()));
+    await confirmAnswer('m91ct_abc', 'Approve', { ...rec.options, baseUrl: 'https://staging.example.com/' });
+    assert.equal(rec.last.url, 'https://staging.example.com/api/v1/alerts/respond');
+  });
+
+  it('throws M91ForbiddenError with the refusal code', async () => {
+    const rec = new Recorder().push(err('already_claimed', 'Somebody already took it', 403));
+    await assert.rejects(confirmAnswer('m91ct_abc', 'Approve', rec.options), (e: unknown) =>
+      e instanceof M91ForbiddenError && e.code === 'already_claimed');
+  });
+
+  it('needs a token and an option before any request', async () => {
+    const rec = new Recorder();
+    await assert.rejects(confirmAnswer('', 'Approve', rec.options), M91ValidationError);
+    await assert.rejects(confirmAnswer('m91ct_abc', ' ', rec.options), M91ValidationError);
+    assert.equal(rec.calls.length, 0);
   });
 });

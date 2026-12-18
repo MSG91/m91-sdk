@@ -155,6 +155,23 @@ test('respond posts the index and note', async () => {
   assert.deepEqual(body, { optionIndex: 0, note: 'on it' });
 });
 
+test('confirmLink posts the index and returns the tokened url', async () => {
+  let body: unknown;
+  let url = '';
+  const inbox = new M91Inbox({
+    getToken: async () => token(),
+    fetchImpl: (async (u: string, init: RequestInit) => {
+      url = u;
+      body = JSON.parse(String(init.body));
+      return ok({ url: 'https://panel.example.com/r/1?m91_token=m91ct_x' });
+    }) as typeof fetch,
+  });
+  const link = await inbox.confirmLink('a1', 0);
+  assert.match(url, /\/api\/v1\/inbox\/a1\/link$/);
+  assert.deepEqual(body, { optionIndex: 0 });
+  assert.equal(link, 'https://panel.example.com/r/1?m91_token=m91ct_x');
+});
+
 test('subscribe: sync on open, own-channel events only', async () => {
   const events: InboxEvent[] = [];
   const inbox = new M91Inbox({

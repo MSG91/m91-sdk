@@ -135,6 +135,17 @@ describe('build', () => {
   });
 });
 
+describe('links on answers', () => {
+  it('refuses an option with url or confirm rather than dropping it', () => {
+    for (const option of [
+      { label: 'Join', url: 'https://meet.google.com/xyz' },
+      { label: 'Approve', url: 'https://panel.example.com/r/1', confirm: true },
+    ]) {
+      assert.throws(() => builder().build('Refund?', { respond: [option] }), /url or confirm/);
+    }
+  });
+});
+
 describe('buildMany', () => {
   it('returns one URL per spec', () => {
     const urls = builder().buildMany([

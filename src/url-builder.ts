@@ -102,6 +102,13 @@ export function buildRespond(labels: Array<ResponseOption | string>): string {
         );
       }
       marker = shared && index > 0 ? '!' : '';
+      if (entry?.url || entry?.confirm) {
+        // Dropped silently, a confirm option would become a plain tap that
+        // records the answer before anything happened in your app.
+        throw new M91ValidationError(
+          `a link cannot carry url or confirm — '${label}' needs POST with responseOptions.`,
+        );
+      }
     }
 
     if (!label) throw new M91ValidationError('respond labels cannot be empty');
